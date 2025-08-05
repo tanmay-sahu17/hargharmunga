@@ -28,7 +28,8 @@ export default function AnganwadiDashboard({ navigation, route }: AnganwadiDashb
   const [stats, setStats] = useState({
     totalPlants: 0,
     distributedPlants: 0,
-    activeFamilies: 0,
+    activeFamilies:0,
+    totalPhotosUploaded:0,
   });
   const [centerInfo, setCenterInfo] = useState({
     centerName: route?.params?.userData?.name || route?.params?.name || 'लोड हो रहा है...',
@@ -169,6 +170,7 @@ export default function AnganwadiDashboard({ navigation, route }: AnganwadiDashb
     }
   };
 
+
   // Fetch latest student data from backend using correct endpoints
   const fetchLatestStudentData = useCallback(async () => {
     try {
@@ -180,7 +182,10 @@ export default function AnganwadiDashboard({ navigation, route }: AnganwadiDashb
         console.warn('🔴 Server not reachable, using fallback data');
         const fallbackData = getFallbackData();
         setFamilies(fallbackData.families);
-        setStats(fallbackData.stats);
+        setStats({
+          ...fallbackData.stats,
+          totalPhotosUploaded: 0,
+        });
         return;
       }
       
@@ -201,6 +206,7 @@ export default function AnganwadiDashboard({ navigation, route }: AnganwadiDashb
           totalPlants: totalFamilies,
           distributedPlants: distributedPlants,
           activeFamilies: activeFamilies,
+          totalPhotosUploaded: 0, // Will be updated from search2 endpoint
         });
 
         // Check for new families by comparing with saved family IDs
@@ -255,6 +261,7 @@ export default function AnganwadiDashboard({ navigation, route }: AnganwadiDashb
           totalPlants: 0,
           distributedPlants: 0,
           activeFamilies: 0,
+          totalPhotosUploaded: 0,
         });
       }
     } catch (error: any) {
@@ -263,7 +270,10 @@ export default function AnganwadiDashboard({ navigation, route }: AnganwadiDashb
       // Use fallback data instead of showing error
       const fallbackData = getFallbackData();
       setFamilies(fallbackData.families);
-      setStats(fallbackData.stats);
+      setStats({
+        ...fallbackData.stats,
+        totalPhotosUploaded: 0,
+      });
       
       // Only show user-friendly message, don't crash the app
       console.warn('⚠️  Using offline mode - server data unavailable');
@@ -293,13 +303,14 @@ export default function AnganwadiDashboard({ navigation, route }: AnganwadiDashb
       console.log('Fetching dashboard stats from /search2 endpoint...');
       const stats = await apiService.getDashboardStats();
       setStats({
-        totalPlants: stats.totalFamilies,
-        distributedPlants: stats.distributedPlants,
-        activeFamilies: stats.activeFamilies,
+        totalPlants: (stats as any).total_students || stats.totalFamilies || 0, // Use total_students from search2
+        distributedPlants: stats.distributedPlants || 0,
+        activeFamilies: stats.activeFamilies || (stats as any).total_students || 0,
+        totalPhotosUploaded: (stats as any).total_images_uploaded || 0, // New field from search2
       });
       
-      if (stats.latestStudentName) {
-        setLatestStudentName(stats.latestStudentName);
+      if ((stats as any).latest_student_name || stats.latestStudentName) {
+        setLatestStudentName((stats as any).latest_student_name || stats.latestStudentName);
       }
       
       console.log('✅ Dashboard stats updated:', stats);
@@ -321,7 +332,10 @@ export default function AnganwadiDashboard({ navigation, route }: AnganwadiDashb
       console.log('🔄 Offline mode detected, using fallback data immediately');
       const fallbackData = getFallbackData();
       setFamilies(fallbackData.families);
-      setStats(fallbackData.stats);
+      setStats({
+        ...fallbackData.stats,
+        totalPhotosUploaded: 0,
+      });
       setLoading(false);
     } else {
       fetchDashboardStats(); // Try dashboard stats first
@@ -409,7 +423,30 @@ export default function AnganwadiDashboard({ navigation, route }: AnganwadiDashb
           </View>
         </Surface>
 
-
+        {/* Statistics Card */}
+        <Surface style={styles.statsContainer}>
+          <Title style={styles.sectionTitle}>आंकड़े</Title>
+          <View style={styles.statsGrid}>
+            <View style={styles.statCard}>
+              <Text style={styles.statNumber}>{stats.totalPlants}</Text>
+              <Text style={styles.statLabel}>कुल पौधे लगाए</Text>
+            </View>
+            <View style={styles.statCard}>
+              <Text style={styles.statNumber}>{stats.totalPhotosUploaded}</Text>
+              <Text style={styles.statLabel}>कुल फ़ोटो अपलोड</Text>
+            </View>
+            <View style={styles.statCard}>
+              <Text style={styles.statNumber}>{stats.activeFamilies}</Text>
+              <Text style={styles.statLabel}>सक्रिय परिवार</Text>
+            </View>
+          </View>
+          {/* {latestStudentName && (
+            <View style={styles.latestStudentInfo}>
+              <Text style={styles.latestStudentLabel}>नवीनतम छात्र:</Text>
+              <Text style={styles.latestStudentName}>{latestStudentName}</Text>
+            </View>
+          )} */}
+        </Surface>
 
         {/* Quick Actions */}
         <Surface style={styles.quickActionsContainer}>
@@ -871,5 +908,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#666666',
     textAlign: 'center',
+  },
+  latestStudentInfo: {
+    marginTop: 16,
+    padding: 12,
+    backgroundColor: '#F8F9FA',
+    borderRadius: 8,
+    borderLeftWidth: 3,
+    borderLeftColor: '#4CAF50',
+  },
+  latestStudentLabel: {
+    fontSize: 12,
+    color: '#666666',
+    marginBottom: 4,
+  },
+  latestStudentName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2E7D32',
   },
 });

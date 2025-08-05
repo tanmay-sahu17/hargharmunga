@@ -445,13 +445,27 @@ class ApiService {
     distributedPlants: number;
     activeFamilies: number;
     latestStudentName?: string;
+    total_students?: number;
+    total_images_uploaded?: number;
+    latest_student_name?: string;
   }> {
     try {
       console.log('📊 Fetching dashboard stats from /search2...');
       const response = await this.makeRequest<any>('/search2');
       
-      // Handle different response formats
-      if (response.totalFamilies !== undefined) {
+      // Handle search2 response format (from backend)
+      if (response.total_students !== undefined || response.success !== undefined) {
+        return {
+          totalFamilies: response.total_students || 0,
+          distributedPlants: 0, // Will be calculated separately
+          activeFamilies: response.total_students || 0,
+          latestStudentName: response.latest_student_name,
+          total_students: response.total_students || 0,
+          total_images_uploaded: response.total_images_uploaded || 0,
+          latest_student_name: response.latest_student_name,
+        };
+      } else if (response.totalFamilies !== undefined) {
+        // Handle old format if exists
         return {
           totalFamilies: response.totalFamilies || 0,
           distributedPlants: response.distributedPlants || 0,

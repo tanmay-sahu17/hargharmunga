@@ -40,8 +40,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "1f493b7a-fc3d-481a-8fb6-f9c131d2b159"
+        "projectId": "bbaa8bdb-dc97-4df7-ae82-a8c7b3f00b54"
       }
-    }
+    },
+    "owner": "tanmay_017"
   }
 }
